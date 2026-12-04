@@ -27,7 +27,7 @@ class MainActivity : android.app.Activity() {
 
         val webView = WebView(this).apply {
             settings.javaScriptEnabled = true
-            settings.domStorageEnabled = false
+            settings.domStorageEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.loadsImagesAutomatically = true
