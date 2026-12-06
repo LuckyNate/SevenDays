@@ -15,7 +15,7 @@ internal class SelfTextTest(private val activity: Activity) {
         const val available = true
         private const val PICK_NUMBER = 4701
         private const val MESSAGE =
-            "SevenDays test gift (no payment or activation): https://github.com/LuckyNate/SevenDays/releases/latest"
+            "SevenDays test gift (no payment or activation): https://github.com/LuckyNate/SevenDays/releases/latest/download/SevenDays.apk"
     }
 
     fun open() {
