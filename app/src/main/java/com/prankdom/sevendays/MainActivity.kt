@@ -12,9 +12,18 @@ import androidx.webkit.WebViewAssetLoader
 
 class MainActivity : android.app.Activity() {
     private val updater by lazy { AppUpdater(this) }
+    private val selfTextTest by lazy { SelfTextTest(this) }
     private var gameView: WebView? = null
 
     inner class AppBridge {
+        @JavascriptInterface
+        fun selfTextAvailable(): Boolean = SelfTextTest.available
+
+        @JavascriptInterface
+        fun openSelfTextTest() {
+            if (SelfTextTest.available) runOnUiThread { selfTextTest.open() }
+        }
+
         @JavascriptInterface
         fun giftOrigin(): String = BuildConfig.GIFT_ORIGIN
 
@@ -75,6 +84,13 @@ class MainActivity : android.app.Activity() {
     override fun onPause() {
         updater.pause()
         super.onPause()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!selfTextTest.handleResult(requestCode, resultCode, data)) {
+            super.onActivityResult(requestCode, resultCode, data)
+        }
     }
 
     private fun applyOrientationMode(mode: String) {

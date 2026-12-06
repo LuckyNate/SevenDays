@@ -1,6 +1,12 @@
 /* The APK can stop a clock only after the configured gift server confirms capture. */
 function createSevenDaysGift(countdown){
   const button=document.getElementById('countdownStop');
+  const testButton=document.getElementById('sendTestGift');
+  const bridge=window.SevenDaysApp;
+  if(bridge?.selfTextAvailable?.()===true){
+    testButton.hidden=false;
+    testButton.addEventListener('click',()=>bridge.openSelfTextTest());
+  }
   const message=document.getElementById('countdownError');
   const storageKey='sevendays.gift.v1';
   const origin=window.SevenDaysApp?.giftOrigin?.()||'';
