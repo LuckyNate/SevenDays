@@ -9,6 +9,8 @@ import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
 
 class MainActivity : android.app.Activity() {
+    private val updater by lazy { AppUpdater(this) }
+
     inner class AppBridge {
         @JavascriptInterface
         fun setOrientation(mode: String) {
@@ -41,6 +43,16 @@ class MainActivity : android.app.Activity() {
 
         setContentView(webView)
         webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updater.resume()
+    }
+
+    override fun onPause() {
+        updater.pause()
+        super.onPause()
     }
 
     private fun applyOrientationMode(mode: String) {

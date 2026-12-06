@@ -35,4 +35,5 @@ android {
 
 dependencies {
     implementation("androidx.webkit:webkit:1.17.0")
+    debugImplementation("androidx.core:core:1.13.1")
 }
