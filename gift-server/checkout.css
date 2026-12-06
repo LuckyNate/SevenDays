@@ -1,0 +1,10 @@
+:root{color-scheme:dark;background:#111;color:#eee;font-family:system-ui,sans-serif}
+body{margin:0}
+main{max-width:30rem;padding:1.5rem;margin:auto}
+fieldset,section{margin:1rem 0;padding:1rem;border:1px solid #555;border-radius:.5rem}
+label,select,input{display:block;margin:.35rem 0 .65rem}
+input,select,button,.button{font:inherit;padding:.55rem;border-radius:.3rem}
+input{box-sizing:border-box;width:100%}
+button,.button{display:inline-block;background:#891c22;color:white;border:1px solid #ad383c;text-decoration:none;margin:.35rem 0;cursor:pointer}
+[hidden]{display:none!important}
+.eyebrow{color:#bbb}

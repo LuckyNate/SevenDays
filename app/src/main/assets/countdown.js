@@ -14,6 +14,7 @@ function createSevenDaysCountdown(){
     try{
       const value=JSON.parse(localStorage.getItem(storageKey));
       if(value&&value.phase==='ready')return {phase:'ready'};
+      if(value&&value.phase==='gifted'&&Number.isSafeInteger(value.deadline))return value;
       if(value&&(value.phase==='running'||value.phase==='finished')&&
         Number.isSafeInteger(value.deadline)&&typeof value.rare==='boolean')return value;
     }catch(e){
@@ -57,13 +58,15 @@ function createSevenDaysCountdown(){
   }
 
   function render(){
-    const finished=state.phase==='finished';
+    const gifted=state.phase==='gifted';
+    const finished=state.phase==='finished'||gifted;
     stage.hidden=false;
     start.hidden=state.phase!=='ready';
+    document.getElementById('countdownStop').hidden=state.phase!=='running';
     clock.hidden=finished;
     ending.hidden=!finished;
     if(finished){
-      ending.textContent=state.rare?'You Died':'You Survived';
+      ending.textContent=gifted?'Curse passed':state.rare?'You Died':'You Survived';
     }else if(state.phase==='ready'){
       showTime(weekMs);
     }else{
@@ -90,6 +93,18 @@ function createSevenDaysCountdown(){
   window.addEventListener('pageshow',refresh);
 
   return {
+    giftDeadline(){return state?.phase==='running'?state.deadline:null;},
+    acceptGift(deadline,paidAt){
+      if(state?.deadline!==deadline||!['running','finished'].includes(state.phase)||
+        !Number.isSafeInteger(paidAt)||paidAt>=deadline)return false;
+      const gifted={...state,phase:'gifted'};
+      if(!save(gifted))return false;
+      clearTimeout(timer);
+      state=gifted;
+      error.hidden=true;
+      render();
+      return true;
+    },
     reveal(){
       if(state)return;
       state={phase:'ready'};

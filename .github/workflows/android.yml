@@ -11,6 +11,7 @@ permissions:
 env:
   BUILD_NUMBER: ${{ github.run_number }}
   BUILD_NAME: 0.1.${{ github.run_number }}
+  SEVENDAYS_GIFT_ORIGIN: ${{ vars.SEVENDAYS_GIFT_ORIGIN }}
 
 jobs:
   build:

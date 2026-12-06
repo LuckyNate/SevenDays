@@ -1,6 +1,8 @@
 package com.prankdom.sevendays
 
+import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.net.Uri
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -10,8 +12,26 @@ import androidx.webkit.WebViewAssetLoader
 
 class MainActivity : android.app.Activity() {
     private val updater by lazy { AppUpdater(this) }
+    private var gameView: WebView? = null
 
     inner class AppBridge {
+        @JavascriptInterface
+        fun giftOrigin(): String = BuildConfig.GIFT_ORIGIN
+
+        @JavascriptInterface
+        fun openGiftCheckout(token: String, deadline: String) {
+            val origin = BuildConfig.GIFT_ORIGIN
+            if (origin.isEmpty() || !Regex("[a-f0-9]{64}").matches(token) ||
+                deadline.toLongOrNull() == null) return
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$origin/checkout#$token:$deadline")))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    gameView?.evaluateJavascript("window.SevenDaysGift?.browserUnavailable()", null)
+                }
+            }
+        }
+
         @JavascriptInterface
         fun setOrientation(mode: String) {
             runOnUiThread { applyOrientationMode(mode) }
@@ -41,6 +61,7 @@ class MainActivity : android.app.Activity() {
             }
         }
 
+        gameView = webView
         setContentView(webView)
         webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
     }
@@ -48,6 +69,7 @@ class MainActivity : android.app.Activity() {
     override fun onResume() {
         super.onResume()
         updater.resume()
+        gameView?.evaluateJavascript("window.SevenDaysGift?.refresh()", null)
     }
 
     override fun onPause() {

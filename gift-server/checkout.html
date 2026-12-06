@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>SevenDays gift checkout</title>
+  <link rel="stylesheet" href="/checkout.css">
+  <script defer src="/checkout.js"></script>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Prankdom · PayPal sandbox</p>
+  <h1>Pass the curse</h1>
+  <p id="steps">First pick the recipient.</p>
+  <fieldset id="recipient">
+    <legend>Gift recipient</legend>
+    <label for="channel">Send by</label>
+    <select id="channel"><option value="sms">Text message</option><option value="email">Email</option></select>
+    <label for="address" id="addressLabel">Phone number</label>
+    <input id="address" type="tel" autocomplete="off" maxlength="254">
+    <button id="contacts" type="button" hidden>Pick from contacts</button>
+    <button id="resumeOrder" type="button" hidden>Continue approved gift</button>
+  </fieldset>
+  <section id="payment" hidden aria-label="Approve payment">
+    <p>Approve <strong>$0.99</strong>. You won’t be charged until you choose Send Gift.</p>
+    <paypal-button id="paypal" type="pay" hidden></paypal-button>
+    <venmo-button id="venmo" type="pay" hidden></venmo-button>
+  </section>
+  <section id="send" hidden aria-label="Send and pay">
+    <p>Send Gift opens your message and triggers the approved sandbox payment. Tap Send in your messaging app to deliver the link.</p>
+    <a id="sendGift" class="button">Send Gift &amp; charge $0.99</a>
+    <button id="retry" type="button" hidden>Retry approved payment</button>
+  </section>
+  <p role="status" aria-live="polite" id="status"></p>
+</main>
+</body>
+</html>

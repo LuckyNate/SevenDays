@@ -1,0 +1,75 @@
+/* The APK can stop a clock only after the configured gift server confirms capture. */
+function createSevenDaysGift(countdown){
+  const button=document.getElementById('countdownStop');
+  const message=document.getElementById('countdownError');
+  const storageKey='sevendays.gift.v1';
+  const origin=window.SevenDaysApp?.giftOrigin?.()||'';
+  let checking=false,retryTimer;
+
+  function status(text){
+    message.textContent=text;
+    message.hidden=!text;
+  }
+
+  function read(){
+    try{return JSON.parse(localStorage.getItem(storageKey));}catch{return null;}
+  }
+
+  async function refresh(){
+    const pending=read();
+    if(!origin||!pending?.token||checking)return;
+    checking=true;
+    try{
+      const response=await fetch(origin+'/api/status',{
+        headers:{Authorization:'Bearer '+pending.token},cache:'no-store',
+      });
+      if(!response.ok)return;
+      const result=await response.json();
+      if(result.state==='paid'&&countdown.acceptGift(pending.deadline,result.paidAt)){
+        localStorage.removeItem(storageKey);
+        return true;
+      }
+    }catch{
+      // A temporary offline state never stops the countdown.
+    }finally{
+      checking=false;
+    }
+  }
+
+  button.addEventListener('click',()=>{
+    const deadline=countdown.giftDeadline();
+    if(!deadline)return;
+    if(!origin){
+      status('Gift checkout isn’t connected on this build.');
+      return;
+    }
+    let pending=read();
+    if(!pending||pending.deadline!==deadline){
+      const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),
+        b=>b.toString(16).padStart(2,'0')).join('');
+      pending={token,deadline};
+      try{localStorage.setItem(storageKey,JSON.stringify(pending));}
+      catch{status('Couldn’t save the checkout. Try again.');return;}
+    }
+    status('');
+    window.SevenDaysApp.openGiftCheckout(pending.token,String(deadline));
+  });
+
+  function checkOnReturn(){
+    clearTimeout(retryTimer);
+    if(!origin||!read())return;
+    let attempts=0;
+    async function check(){
+      if(await refresh()||!read()||++attempts>=5)return;
+      retryTimer=setTimeout(check,1500);
+    }
+    check();
+  }
+
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible')checkOnReturn();
+    else clearTimeout(retryTimer);
+  });
+  window.addEventListener('pageshow',checkOnReturn);
+  return {refresh:checkOnReturn,browserUnavailable:()=>status('Couldn’t open the checkout in your browser.')};
+}
