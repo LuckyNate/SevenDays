@@ -6,6 +6,7 @@ function createSevenDaysCountdown(){
   const clock=document.getElementById('countdownClock');
   const start=document.getElementById('countdownStart');
   const error=document.getElementById('countdownError');
+  const alerts=document.getElementById('enableCountdownAlerts');
   const ending=document.getElementById('countdownEnding');
   let state=null;
   let timer;
@@ -57,7 +58,18 @@ function createSevenDaysCountdown(){
     timer=setTimeout(refresh,remaining%1000||1000);
   }
 
+  function refreshAlertButton(){
+    const bridge=window.SevenDaysApp;
+    alerts.hidden=state?.phase!=='running'||state.deadline<=Date.now()||
+      !bridge?.enableCountdownAlerts||bridge.countdownAlertsEnabled();
+  }
+
+  alerts.addEventListener('click',()=>window.SevenDaysApp?.enableCountdownAlerts?.());
+  window.addEventListener('sevendays-notification-permission',refreshAlertButton);
+
   function render(){
+    window.SevenDaysApp?.syncCountdownAlerts?.(String(state.phase==='running'?state.deadline:0));
+    refreshAlertButton();
     const gifted=state.phase==='gifted';
     const finished=state.phase==='finished'||gifted;
     stage.hidden=false;

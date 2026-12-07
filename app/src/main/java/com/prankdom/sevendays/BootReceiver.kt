@@ -6,8 +6,10 @@ import android.content.Intent
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            // Countdown/notification rescheduling will be wired here.
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED ->
+                CountdownAlerts(context).restore()
+            CountdownAlerts.ACTION -> CountdownAlerts(context).deliver()
         }
     }
 }
