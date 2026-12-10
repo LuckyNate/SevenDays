@@ -62,7 +62,7 @@ internal class CountdownAlerts(private val context: Context) {
         val now = System.currentTimeMillis()
         val deadline = prefs.getLong(DEADLINE, 0)
         if (!enabled() || deadline <= now) return
-        post("Countdown notifications are on. The clock is still running. Open the app for the gift option.")
+        post("Countdown notifications are on. We’ll check in again soon.")
         prefs.edit().putLong(LAST, now).apply()
         schedule(deadline, now)
     }
