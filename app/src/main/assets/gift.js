@@ -1,4 +1,4 @@
-/* The APK can stop a clock only after the configured gift server confirms capture. */
+/* STOP shares the Seven Days download link. Returning to the app ends the countdown. */
 function createSevenDaysGift(countdown){
   const button=document.getElementById('countdownStop');
   const testButton=document.getElementById('sendTestGift');
@@ -9,8 +9,9 @@ function createSevenDaysGift(countdown){
   }
   const message=document.getElementById('countdownError');
   const storageKey='sevendays.gift.v1';
-  const origin=window.SevenDaysApp?.giftOrigin?.()||'';
-  let checking=false,retryTimer,generation=0;
+  const shareText='Your friend gifted you Seven Days — the app that tells you exactly how much time you have left: '+
+    'https://github.com/LuckyNate/SevenDays/releases/latest/download/SevenDays.apk';
+  let checking=false;
 
   function status(text){
     message.textContent=text;
@@ -21,69 +22,63 @@ function createSevenDaysGift(countdown){
     try{return JSON.parse(localStorage.getItem(storageKey));}catch{return null;}
   }
 
-  async function refresh(){
+  function clear(){
+    try{localStorage.removeItem(storageKey);}catch{}
+  }
+
+  function refresh(){
+    if(checking)return false;
     const pending=read();
-    const current=generation;
-    if(!origin||!pending?.token||checking)return;
+    if(!pending||typeof pending.deadline!=='number')return false;
     checking=true;
     try{
-      const response=await fetch(origin+'/api/status',{
-        headers:{Authorization:'Bearer '+pending.token},cache:'no-store',
-      });
-      if(!response.ok||current!==generation)return;
-      const result=await response.json();
-      if(current!==generation)return;
-      if(result.state==='paid'&&countdown.acceptGift(pending.deadline,result.paidAt)){
-        localStorage.removeItem(storageKey);
-        return true;
-      }
-    }catch{
-      // A temporary offline state never stops the countdown.
+      return countdown.acceptGift(pending.deadline,Date.now());
     }finally{
-      if(current===generation)checking=false;
+      clear();
+      checking=false;
     }
   }
 
-  button.addEventListener('click',()=>{
+  button.addEventListener('click',async()=>{
     const deadline=countdown.giftDeadline();
     if(!deadline)return;
-    if(!origin){
-      status('Gift checkout isn’t connected on this build.');
+    try{
+      localStorage.setItem(storageKey,JSON.stringify({deadline}));
+    }catch{
+      status('Couldn’t save the gift. Try again.');
       return;
     }
-    let pending=read();
-    if(!pending||pending.deadline!==deadline){
-      const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),
-        b=>b.toString(16).padStart(2,'0')).join('');
-      pending={token,deadline};
-      try{localStorage.setItem(storageKey,JSON.stringify(pending));}
-      catch{status('Couldn’t save the checkout. Try again.');return;}
-    }
     status('');
-    window.SevenDaysApp.openGiftCheckout(pending.token,String(deadline));
+    if(bridge?.shareGiftLink){
+      bridge.shareGiftLink(shareText);
+      return;
+    }
+    if(navigator.share){
+      try{
+        await navigator.share({title:'Seven Days',text:shareText});
+      }catch(error){
+        if(error?.name==='AbortError')clear();
+        return;
+      }
+    }else{
+      try{await navigator.clipboard?.writeText(shareText);}catch{}
+    }
+    refresh();
   });
 
-  function checkOnReturn(){
-    clearTimeout(retryTimer);
-    if(!origin||!read())return;
-    let attempts=0;
-    async function check(){
-      if(await refresh()||!read()||++attempts>=5)return;
-      retryTimer=setTimeout(check,1500);
-    }
-    check();
+  function reset(){
+    checking=false;
+    clear();
+  }
+
+  function shareUnavailable(){
+    clear();
+    status('Couldn’t open sharing. Try again.');
   }
 
   document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState==='visible')checkOnReturn();
-    else clearTimeout(retryTimer);
+    if(document.visibilityState==='visible')refresh();
   });
-  window.addEventListener('pageshow',checkOnReturn);
-  function reset(){
-    generation++;
-    checking=false;
-    clearTimeout(retryTimer);
-    try{localStorage.removeItem(storageKey);}catch{}
-  }
-  return {refresh:checkOnReturn,reset,browserUnavailable:()=>status('Couldn’t open the checkout in your browser.')};
+  window.addEventListener('pageshow',refresh);
+  return {refresh,reset,shareUnavailable};
 }

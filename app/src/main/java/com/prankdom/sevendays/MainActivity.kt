@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ActivityInfo
-import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.webkit.JavascriptInterface
@@ -73,18 +72,17 @@ class MainActivity : android.app.Activity() {
         }
 
         @JavascriptInterface
-        fun giftOrigin(): String = BuildConfig.GIFT_ORIGIN
-
-        @JavascriptInterface
-        fun openGiftCheckout(token: String, deadline: String) {
-            val origin = BuildConfig.GIFT_ORIGIN
-            if (origin.isEmpty() || !Regex("[a-f0-9]{64}").matches(token) ||
-                deadline.toLongOrNull() == null) return
+        fun shareGiftLink(text: String) {
+            if (text.isEmpty() || text.length > 1000) return
             runOnUiThread {
                 try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$origin/checkout#$token:$deadline")))
+                    val send = Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, "Seven Days")
+                        .putExtra(Intent.EXTRA_TEXT, text)
+                    startActivity(Intent.createChooser(send, "Gift Seven Days"))
                 } catch (_: android.content.ActivityNotFoundException) {
-                    gameView?.evaluateJavascript("window.SevenDaysGift?.browserUnavailable()", null)
+                    gameView?.evaluateJavascript("window.SevenDaysGift?.shareUnavailable()", null)
                 }
             }
         }
