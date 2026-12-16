@@ -16,7 +16,6 @@ class MainActivity : android.app.Activity() {
     private val alerts by lazy { CountdownAlerts(this) }
     private val timerAlerts by lazy { CustomTimerAlerts(this) }
     private val updater by lazy { AppUpdater(this) }
-    private val selfTextTest by lazy { SelfTextTest(this) }
     private var gameView: WebView? = null
     private var pendingNotificationTarget = TARGET_COUNTDOWN
 
@@ -61,14 +60,6 @@ class MainActivity : android.app.Activity() {
         @JavascriptInterface
         fun requestTimerNotifications() {
             runOnUiThread { requestTimerAlerts() }
-        }
-
-        @JavascriptInterface
-        fun selfTextAvailable(): Boolean = SelfTextTest.available
-
-        @JavascriptInterface
-        fun openSelfTextTest() {
-            if (SelfTextTest.available) runOnUiThread { selfTextTest.open() }
         }
 
         @JavascriptInterface
@@ -133,13 +124,6 @@ class MainActivity : android.app.Activity() {
     override fun onPause() {
         updater.pause()
         super.onPause()
-    }
-
-    @Suppress("DEPRECATION")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (!selfTextTest.handleResult(requestCode, resultCode, data)) {
-            super.onActivityResult(requestCode, resultCode, data)
-        }
     }
 
     private fun requestCountdownAlerts() = requestNotifications(TARGET_COUNTDOWN)

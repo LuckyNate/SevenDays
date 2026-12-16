@@ -1,12 +1,7 @@
 /* STOP shares the Seven Days download link. Returning to the app ends the countdown. */
 function createSevenDaysGift(countdown){
   const button=document.getElementById('countdownStop');
-  const testButton=document.getElementById('sendTestGift');
   const bridge=window.SevenDaysApp;
-  if(bridge?.selfTextAvailable?.()===true){
-    testButton.hidden=false;
-    testButton.addEventListener('click',()=>bridge.openSelfTextTest());
-  }
   const message=document.getElementById('countdownError');
   const storageKey='sevendays.gift.v1';
   const shareText='Your friend gifted you Seven Days — the app that tells you exactly how much time you have left: '+
