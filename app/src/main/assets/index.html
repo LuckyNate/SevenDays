@@ -20,8 +20,20 @@ body{display:flex;align-items:center;justify-content:center}
 #countdownStage{position:fixed;inset:0;z-index:3;background:#000;color:#e22;display:grid;place-content:center;justify-items:center;gap:clamp(12px,3vmin,28px);text-align:center;padding:24px;font-family:Arial,Helvetica,sans-serif}
 #countdownStage[hidden]{display:none}
 #countdownClock,#countdownEnding{font:700 clamp(24px,10vmin,100px)/1 ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
-#countdownStart,#countdownStop,#sendTestGift,#enableCountdownAlerts{border:1px solid currentColor;border-radius:6px;background:#000;color:inherit;padding:12px 24px;min-height:48px;font:700 18px/1 Arial,Helvetica,sans-serif;letter-spacing:.08em}
-#countdownError{margin:0;color:#fff}
+#countdownStart,#countdownStop,#sendTestGift,#enableCountdownAlerts,#playAgain,#customTimerOpen,#customTimerStage button{border:1px solid currentColor;border-radius:6px;background:#000;color:inherit;padding:12px 24px;min-height:48px;font:700 18px/1 Arial,Helvetica,sans-serif;letter-spacing:.08em}
+#countdownError,#customTimerError{margin:0;color:#fff}
+#postGameMenu,#customTimerActions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+#postGameMenu[hidden],#customTimerStage[hidden],#customTimerClock[hidden],#customTimerEnding[hidden],#customTimerError[hidden],#customTimerActions button[hidden]{display:none}
+#customTimerStage{position:fixed;inset:0;z-index:4;background:#000;color:#e22;display:grid;place-content:center;justify-items:center;gap:clamp(12px,3vmin,28px);text-align:center;padding:24px;font-family:Arial,Helvetica,sans-serif;--step-h:clamp(30px,7vmin,42px);--step-w:clamp(40px,10vmin,56px);--step-gap:clamp(4px,1vmin,8px)}
+#customTimerClock{display:flex;align-items:flex-start;justify-content:center;gap:clamp(2px,1vw,10px);font:700 clamp(20px,8vmin,76px)/1 ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.timer-field{display:grid;justify-items:center;gap:var(--step-gap)}
+.timer-value{font:inherit;line-height:1;min-width:1.25em;outline:none}
+.timer-value:focus-visible{text-decoration:underline}
+.timer-unit{font:700 clamp(10px,2.4vmin,14px)/1 Arial,Helvetica,sans-serif;letter-spacing:.12em;opacity:.75}
+.timer-colon{font:inherit;line-height:1;margin-top:calc(var(--step-h) + var(--step-gap))}
+.timer-step{width:var(--step-w);height:var(--step-h);min-height:0;padding:0;font-size:clamp(18px,4vmin,24px);letter-spacing:0}
+.timer-step:disabled{opacity:.35}
+#customTimerEnding{font:700 clamp(24px,10vmin,100px)/1 ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -40,6 +52,53 @@ body{display:flex;align-items:center;justify-content:center}
   <button id="enableCountdownAlerts" type="button" hidden>Enable notifications</button>
   <p id="countdownError" role="status" hidden></p>
   <div id="countdownEnding" role="status" hidden></div>
+  <div id="postGameMenu" hidden>
+    <button id="playAgain" type="button">PLAY AGAIN</button>
+    <button id="customTimerOpen" type="button">CUSTOM TIMER</button>
+  </div>
+</section>
+<section id="customTimerStage" aria-label="Custom timer" hidden>
+  <div id="customTimerClock" role="group" aria-label="Custom timer duration">
+    <div class="timer-field">
+      <button id="timerDaysUp" class="timer-step" type="button" aria-label="Increase days">+</button>
+      <span id="timerDays" class="timer-value" role="spinbutton" tabindex="0" aria-label="Days" aria-valuemin="0" aria-valuemax="99" aria-valuenow="0">00</span>
+      <button id="timerDaysDown" class="timer-step" type="button" aria-label="Decrease days">−</button>
+      <span class="timer-unit" aria-hidden="true">DD</span>
+    </div>
+    <span class="timer-colon" aria-hidden="true">:</span>
+    <div class="timer-field">
+      <button id="timerHoursUp" class="timer-step" type="button" aria-label="Increase hours">+</button>
+      <span id="timerHours" class="timer-value" role="spinbutton" tabindex="0" aria-label="Hours" aria-valuemin="0" aria-valuemax="23" aria-valuenow="0">00</span>
+      <button id="timerHoursDown" class="timer-step" type="button" aria-label="Decrease hours">−</button>
+      <span class="timer-unit" aria-hidden="true">HH</span>
+    </div>
+    <span class="timer-colon" aria-hidden="true">:</span>
+    <div class="timer-field">
+      <button id="timerMinutesUp" class="timer-step" type="button" aria-label="Increase minutes">+</button>
+      <span id="timerMinutes" class="timer-value" role="spinbutton" tabindex="0" aria-label="Minutes" aria-valuemin="0" aria-valuemax="59" aria-valuenow="0">00</span>
+      <button id="timerMinutesDown" class="timer-step" type="button" aria-label="Decrease minutes">−</button>
+      <span class="timer-unit" aria-hidden="true">MM</span>
+    </div>
+    <span class="timer-colon" aria-hidden="true">:</span>
+    <div class="timer-field">
+      <button id="timerSecondsUp" class="timer-step" type="button" aria-label="Increase seconds">+</button>
+      <span id="timerSeconds" class="timer-value" role="spinbutton" tabindex="0" aria-label="Seconds" aria-valuemin="0" aria-valuemax="59" aria-valuenow="0">00</span>
+      <button id="timerSecondsDown" class="timer-step" type="button" aria-label="Decrease seconds">−</button>
+      <span class="timer-unit" aria-hidden="true">SS</span>
+    </div>
+  </div>
+  <div id="customTimerEnding" role="status" hidden></div>
+  <div id="customTimerActions">
+    <button id="customTimerStart" type="button">START</button>
+    <button id="customTimerPause" type="button" hidden>PAUSE</button>
+    <button id="customTimerResume" type="button" hidden>RESUME</button>
+    <button id="customTimerStop" type="button" hidden>STOP</button>
+    <button id="customTimerReset" type="button">RESET</button>
+    <button id="customTimerRepeat" type="button" hidden>REPEAT</button>
+    <button id="customTimerNew" type="button" hidden>NEW DURATION</button>
+  </div>
+  <p id="customTimerError" role="status" hidden></p>
+  <button id="customTimerMenu" type="button">RETURN TO MENU</button>
 </section>
 <script src="countdown.js"></script>
 <script src="gift.js"></script>
@@ -60,7 +119,7 @@ addEventListener('resize',fitTitle);
 
 let openingEffects=[];
 document.fonts.ready.then(()=>{
-  if(!document.getElementById('countdownStage').hidden)return;
+  if(!document.getElementById('countdownStage').hidden||!document.getElementById('customTimerStage').hidden)return;
   fitTitle();
   const fog=new VolumetricFog({size:32,zIndex:0});
   const bloom=new TitleBloom(title,{zIndex:1});

@@ -10,7 +10,7 @@ function createSevenDaysGift(countdown){
   const message=document.getElementById('countdownError');
   const storageKey='sevendays.gift.v1';
   const origin=window.SevenDaysApp?.giftOrigin?.()||'';
-  let checking=false,retryTimer;
+  let checking=false,retryTimer,generation=0;
 
   function status(text){
     message.textContent=text;
@@ -23,14 +23,16 @@ function createSevenDaysGift(countdown){
 
   async function refresh(){
     const pending=read();
+    const current=generation;
     if(!origin||!pending?.token||checking)return;
     checking=true;
     try{
       const response=await fetch(origin+'/api/status',{
         headers:{Authorization:'Bearer '+pending.token},cache:'no-store',
       });
-      if(!response.ok)return;
+      if(!response.ok||current!==generation)return;
       const result=await response.json();
+      if(current!==generation)return;
       if(result.state==='paid'&&countdown.acceptGift(pending.deadline,result.paidAt)){
         localStorage.removeItem(storageKey);
         return true;
@@ -38,7 +40,7 @@ function createSevenDaysGift(countdown){
     }catch{
       // A temporary offline state never stops the countdown.
     }finally{
-      checking=false;
+      if(current===generation)checking=false;
     }
   }
 
@@ -77,5 +79,11 @@ function createSevenDaysGift(countdown){
     else clearTimeout(retryTimer);
   });
   window.addEventListener('pageshow',checkOnReturn);
-  return {refresh:checkOnReturn,browserUnavailable:()=>status('Couldn’t open the checkout in your browser.')};
+  function reset(){
+    generation++;
+    checking=false;
+    clearTimeout(retryTimer);
+    try{localStorage.removeItem(storageKey);}catch{}
+  }
+  return {refresh:checkOnReturn,reset,browserUnavailable:()=>status('Couldn’t open the checkout in your browser.')};
 }

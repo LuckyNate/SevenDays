@@ -15,12 +15,16 @@ import androidx.webkit.WebViewAssetLoader
 
 class MainActivity : android.app.Activity() {
     private val alerts by lazy { CountdownAlerts(this) }
+    private val timerAlerts by lazy { CustomTimerAlerts(this) }
     private val updater by lazy { AppUpdater(this) }
     private val selfTextTest by lazy { SelfTextTest(this) }
     private var gameView: WebView? = null
+    private var pendingNotificationTarget = TARGET_COUNTDOWN
 
     companion object {
         private const val NOTIFICATION_REQUEST = 4710
+        private const val TARGET_COUNTDOWN = 1
+        private const val TARGET_TIMER = 2
     }
 
     inner class AppBridge {
@@ -36,6 +40,28 @@ class MainActivity : android.app.Activity() {
         @JavascriptInterface
         fun enableCountdownAlerts() {
             runOnUiThread { requestCountdownAlerts() }
+        }
+
+        @JavascriptInterface
+        fun syncCustomTimer(phase: String, deadline: String, rare: String) {
+            if (phase !in setOf("running", "paused", "finished", "idle")) return
+            val timestamp = deadline.toLongOrNull() ?: 0L
+            val outcome = when (rare) {
+                "true" -> true
+                "false" -> false
+                else -> null
+            }
+            runOnUiThread { timerAlerts.sync(phase, timestamp, outcome) }
+        }
+
+        @JavascriptInterface
+        fun completeCustomTimer(deadline: String, rare: Boolean): Boolean {
+            return timerAlerts.complete(deadline.toLongOrNull() ?: 0L, rare)
+        }
+
+        @JavascriptInterface
+        fun requestTimerNotifications() {
+            runOnUiThread { requestTimerAlerts() }
         }
 
         @JavascriptInterface
@@ -101,6 +127,7 @@ class MainActivity : android.app.Activity() {
         super.onResume()
         updater.resume()
         alerts.restore()
+        timerAlerts.restore()
         refreshAlertButton()
         gameView?.evaluateJavascript("window.SevenDaysGift?.refresh()", null)
     }
@@ -117,12 +144,18 @@ class MainActivity : android.app.Activity() {
         }
     }
 
+    private fun requestCountdownAlerts() = requestNotifications(TARGET_COUNTDOWN)
+
+    private fun requestTimerAlerts() = requestNotifications(TARGET_TIMER)
+
     @Suppress("DEPRECATION")
-    private fun requestCountdownAlerts() {
-        if (alerts.enabled()) {
+    private fun requestNotifications(target: Int) {
+        val enabled = if (target == TARGET_TIMER) timerAlerts.enabled() else alerts.enabled()
+        if (enabled) {
             refreshAlertButton()
             return
         }
+        pendingNotificationTarget = target
         val permission = Manifest.permission.POST_NOTIFICATIONS
         val prefs = getSharedPreferences("notification_prompt", MODE_PRIVATE)
         val granted = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
@@ -144,7 +177,11 @@ class MainActivity : android.app.Activity() {
         if (grantResults.isNotEmpty()) {
             getSharedPreferences("notification_prompt", MODE_PRIVATE).edit().putBoolean("asked", true).apply()
         }
-        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) alerts.permissionGranted()
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            if (pendingNotificationTarget == TARGET_TIMER) timerAlerts.permissionGranted()
+            else alerts.permissionGranted()
+        }
+        pendingNotificationTarget = TARGET_COUNTDOWN
         refreshAlertButton()
     }
 
